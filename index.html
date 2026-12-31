@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Лента 2026 — квиз без ведущего</title>
+<style>
+:root {
+  --bg:#17151d; --card:#211e29; --line:#413b4b; --text:#f7f3eb; --dim:#c4bdca;
+  --green:#e3f68b; --accent:var(--green); --ink:#181722;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; min-height:100dvh; background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif }
+button,a { font:inherit }
+button { cursor:pointer }
+a { color:var(--accent); text-underline-offset:.24em }
+button:focus-visible,a:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+h1,h2,h3,p { margin:0 }
+.wrap { width:min(1480px,100% - 80px); margin:auto }
+.top { min-height:69px; display:flex; justify-content:space-between; gap:12px; align-items:center; border-bottom:1px solid var(--line) }
+.logo { color:var(--text); font-family:var(--mono); font-weight:850; letter-spacing:-.08em; font-size:18px; white-space:nowrap }
+.logo span { color:var(--green); margin-left:5px }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.control { padding:8px 13px; min-height:40px; border:1px solid var(--line); border-radius:9px; background:transparent; color:var(--text); font-size:14px; font-weight:650; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px }
+.control:hover { background:#312b3a; border-color:#887f94 }
+.control.primary { color:var(--ink); background:var(--accent); border-color:var(--accent); font-weight:850 }
+.control.primary:hover { background:#f3ffc1; border-color:#f3ffc1 }
+.control.action { padding:14px 21px; font-size:16px; min-height:48px }
+.control.subtle { color:var(--dim) }
+#app { padding:26px 0 17px }
+.eyebrow { font:700 13px/1.4 var(--mono); letter-spacing:.09em; color:var(--accent); text-transform:uppercase }
+.lead { color:var(--dim); line-height:1.47; font-size:clamp(17px,1.75vw,27px); max-width:48ch; text-wrap:pretty }
+.welcome { display:grid; grid-template-columns:1.1fr .9fr; align-items:stretch; gap:24px }
+.welcome-body { display:grid; justify-items:start; align-content:center; gap:20px; padding:24px 0 }
+.welcome h1 { font-size:clamp(59px,9.8vw,154px); font-weight:890; line-height:.86; letter-spacing:-.094em }
+.welcome h1 span { color:var(--green) }
+.hero-art { min-height:345px; display:grid; grid-template:repeat(2,1fr)/repeat(2,1fr); gap:7px; padding:7px; border:1px solid var(--line); border-radius:16px; background:var(--card) }
+.tile { overflow:hidden; border-radius:10px; display:grid; place-items:center; font:850 clamp(56px,9.35vw,140px)/.9 var(--mono); color:var(--ink); min-height:132px; user-select:none }
+.tile:nth-child(1) { background:#ed9bcb }
+.tile:nth-child(2) { background:#ffd680 }
+.tile:nth-child(3) { background:#aaccfa }
+.tile:nth-child(4) { background:#e3f68b }
+.tiles { padding:13px 0 0; display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--line); margin-top:24px }
+.tiles div { color:var(--dim); padding:0 12px 13px; border-right:1px solid var(--line); font-size:14px }
+.tiles div:first-child { padding-left:0 }
+.tiles div:last-child { border:0 }
+.tiles b { color:var(--text); display:block; font-size:27px; font-weight:850; letter-spacing:-.045em }
+.steps { color:var(--dim); font-size:15px; line-height:1.5; display:grid; gap:4px; margin:17px 0 0; padding-inline-start:24px; max-width:78ch }
+.board { min-height:min(64vh,790px); display:flex; flex-direction:column; border:1px solid var(--line); background:var(--card); border-radius:18px; overflow:hidden }
+.stage-top { min-height:56px; border-bottom:1px solid var(--line); padding:11px 24px; display:flex; justify-content:space-between; align-items:center; gap:18px }
+.stage-label { color:var(--dim); font-size:clamp(13px,1.32vw,20px); font-weight:650; line-height:1.3 }
+.stage-label span { color:var(--accent) }
+.countdown { white-space:nowrap; display:flex; align-items:center; gap:10px; font:800 clamp(18px,2.3vw,32px)/1 var(--mono); font-variant-numeric:tabular-nums; color:var(--accent) }
+.countdown.ending { color:#ffb2bc }
+.paused-pill { font:750 11px/1 var(--mono); color:var(--text); padding:7px; background:#ae4261; border-radius:4px }
+.meter { height:5px; background:#33303c }
+.meter div { height:100%; width:100%; background:var(--accent); transform-origin:left; transition:transform .23s linear }
+.slide { flex:1; display:grid; align-content:center; gap:18px; padding:clamp(24px,4.4vw,60px) }
+.slide h2 { font-size:clamp(33px,4.7vw,76px); font-weight:810; line-height:1.08; letter-spacing:-.053em; text-wrap:pretty; max-width:28ch; overflow-wrap:break-word }
+.slide.dense h2 { font-size:clamp(27px,3.7vw,61px); max-width:42ch }
+.slide.milestone h2 { font-size:clamp(41px,6.5vw,104px); max-width:19ch }
+.slide.answer h2 { color:var(--accent); max-width:24ch }
+.slide.answer .lead { color:var(--text); max-width:55ch }
+.context { color:var(--dim); font-size:clamp(16px,1.65vw,22px); line-height:1.35; max-width:72ch }
+.options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none }
+.options li { display:flex; align-items:center; gap:11px; padding:10px 12px; min-height:56px; border:1px solid #524c5b; border-radius:8px; font-size:clamp(17px,1.85vw,27px); font-weight:620; line-height:1.23 }
+.options b { flex:0 0 auto; display:grid; place-items:center; width:30px; height:31px; border-radius:5px; background:var(--accent); color:var(--ink); font:740 16px/1 var(--mono) }
+.tracker { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 0 0 }
+.track { display:flex; align-items:center; gap:5px; padding:0; margin:0; list-style:none }
+.track li { display:grid; place-items:center; width:30px; height:25px; border-radius:4px; background:#2b2735; color:#ccc4d3; font:600 12px/1 var(--mono) }
+.track li.done { background:#544d5d; color:var(--text) }
+.track li.active { background:var(--accent); color:var(--ink); font-weight:900 }
+.total { color:var(--dim); font-size:13px }
+.modal { width:min(810px,calc(100% - 24px)); max-height:85dvh; padding:22px 24px; background:var(--card); color:var(--text); border:1px solid #70677c; border-radius:17px; box-shadow:0 12px 80px #0009 }
+.modal::backdrop { background:#0d0b13c9 }
+.modal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:16px }
+.modal h2 { font-size:32px; line-height:1.08; letter-spacing:-.04em }
+.modal li,.modal p { font-size:16px; line-height:1.48 }
+.modal ul,.modal ol { padding-inline-start:22px }
+.modal .actions { margin-top:17px }
+.modal details { border-top:1px solid var(--line); padding:12px 0 }
+.modal summary { cursor:pointer; font-weight:750 }
+.source-entry { margin-top:12px }
+.source-entry a { display:inline-block; margin-right:11px; font-size:13px }
+@media(max-width:850px) {
+  .wrap { width:calc(100% - 38px) }
+  .welcome h1 { font-size:clamp(58px,10vw,92px) }
+  .hero-art { min-height:245px }
+  .tile { min-height:104px }
+  .board { min-height:58dvh }
+}
+@media(max-width:560px) {
+  .wrap { width:calc(100% - 24px) }
+  .top { flex-wrap:wrap; padding:8px 0 }
+  #app { padding-top:12px }
+  .welcome { grid-template-columns:1fr; gap:9px }
+  .welcome-body { padding:10px 0; gap:15px }
+  .hero-art { min-height:auto }
+  .tile { min-height:67px; font-size:60px }
+  .stage-top { padding:9px 15px }
+  .slide { padding:20px 14px; gap:13px }
+  .slide h2 { font-size:33px }
+  .slide.dense h2 { font-size:28px }
+  .options { grid-template-columns:1fr }
+  .options li { min-height:42px; padding:6px 8px }
+  .tiles b { font-size:22px }
+  .tiles div { font-size:12px }
+  .lead { font-size:17px }
+}
+@media(max-height:690px) and (min-width:561px) {
+  .top { min-height:52px }
+  #app { padding-top:14px }
+  .slide { padding:22px 36px; gap:13px }
+  .slide h2 { font-size:clamp(32px,4.15vw,66px) }
+  .slide.dense h2 { font-size:clamp(27px,3.24vw,53px) }
+  .stage-top { min-height:43px }
+}
+@media(prefers-reduced-motion:reduce) { .meter div { transition:none } }
+/* Shared-screen layout: keep play and controls inside the TV safe area */
+@media (min-width:900px) and (min-height:500px) and (min-aspect-ratio:4/3) {
+  body.tv {
+    --tv-edge-x:4.5vw;
+    --tv-edge-y:4.5dvh;
+    --tv-rail:6.25dvh;
+    --tv-gap:1.65dvh;
+    --tv-track:4.65dvh;
+    min-height:100dvh;
+    padding:var(--tv-edge-y) var(--tv-edge-x);
+    background:#15131b;
+  }
+
+  body.tv .wrap { width:100%; max-width:none }
+  body.tv .top { min-height:var(--tv-rail); gap:2vw }
+  body.tv .logo { font-size:clamp(17px,2.8dvh,62px); letter-spacing:-.04em }
+  body.tv .actions { gap:clamp(5px,.95dvh,20px) }
+  body.tv .control {
+    min-height:clamp(31px,4.9dvh,108px);
+    padding:.52dvh 1vw;
+    border-radius:1.15dvh;
+    font-size:clamp(14px,2.25dvh,49px);
+    line-height:1.2;
+  }
+  body.tv .control.action {
+    padding:.9dvh 1.2vw;
+    min-height:clamp(36px,5.9dvh,130px);
+    font-size:clamp(16px,2.5dvh,54px);
+  }
+  body.tv #app { padding:var(--tv-gap) 0 0 }
+
+  body.tv .board {
+    min-height:calc(100dvh - 2 * var(--tv-edge-y) - var(--tv-rail) - 2 * var(--tv-gap) - var(--tv-track));
+    border-radius:2dvh;
+    overflow:visible;
+  }
+  body.tv .stage-top {
+    min-height:8.2dvh;
+    padding:.65dvh 2.15vw;
+    gap:1.6vw;
+  }
+  body.tv .stage-label {
+    color:var(--text);
+    font-size:clamp(17px,3.05dvh,67px);
+    line-height:1.14;
+  }
+  body.tv .countdown {
+    flex-shrink:0;
+    gap:1vw;
+    font-size:clamp(29px,6.25dvh,136px);
+  }
+  body.tv .paused-pill {
+    padding:.8dvh .8vw;
+    font-size:clamp(12px,2dvh,44px);
+  }
+  body.tv .meter { height:clamp(4px,.65dvh,14px) }
+
+  body.tv .slide {
+    gap:2dvh;
+    padding:2.8dvh 3.7vw;
+  }
+  body.tv .slide h2 {
+    font-size:clamp(31px,6.9dvh,150px);
+    line-height:1.12;
+    letter-spacing:-.033em;
+    max-width:none;
+  }
+  body.tv .slide.dense h2 {
+    font-size:clamp(28px,5.65dvh,123px);
+  }
+  body.tv .slide.milestone h2 {
+    font-size:clamp(39px,9dvh,195px);
+    line-height:.99;
+  }
+  body.tv .slide.answer h2 {
+    font-size:clamp(35px,7.2dvh,157px);
+  }
+  body.tv .slide .lead,
+  body.tv .context {
+    font-size:clamp(19px,3.65dvh,80px);
+    line-height:1.31;
+    max-width:64ch;
+  }
+  body.tv .options {
+    column-gap:1vw;
+    row-gap:1.1dvh;
+  }
+  body.tv .options li {
+    min-height:7.2dvh;
+    gap:.85vw;
+    padding:.78dvh .9vw;
+    border-radius:1.12dvh;
+    font-size:clamp(18px,3.35dvh,73px);
+    line-height:1.19;
+    overflow-wrap:anywhere;
+  }
+  body.tv .options b {
+    width:4.4dvh;
+    height:4.45dvh;
+    border-radius:.75dvh;
+    font-size:clamp(15px,2.55dvh,56px);
+  }
+
+  body.tv .tracker {
+    min-height:var(--tv-track);
+    padding:var(--tv-gap) 0 0;
+  }
+  body.tv .total { font-size:clamp(13px,2.2dvh,48px) }
+  body.tv .track { gap:.45vw }
+  body.tv .track li {
+    width:4.15dvh;
+    height:3dvh;
+    border-radius:.55dvh;
+    font-size:clamp(12px,1.8dvh,39px);
+  }
+
+  body.tv .welcome { gap:2.4vw }
+  body.tv .welcome-body { gap:2dvh; padding:1.5dvh 0 }
+  body.tv .welcome h1 { font-size:clamp(52px,13dvh,282px) }
+  body.tv .eyebrow { font-size:clamp(13px,2.2dvh,48px) }
+  body.tv .welcome .lead { font-size:clamp(18px,3.45dvh,75px); line-height:1.31 }
+  body.tv .hero-art { min-height:36dvh; gap:.95dvh; padding:.95dvh }
+  body.tv .tile { min-height:16dvh; font-size:clamp(50px,13dvh,282px) }
+  body.tv .tiles { margin-top:2dvh; padding-top:1.15dvh }
+  body.tv .tiles div { padding-bottom:1.15dvh; font-size:clamp(14px,2.35dvh,51px) }
+  body.tv .tiles b { font-size:clamp(23px,4.15dvh,90px) }
+  body.tv .steps { margin-top:1.3dvh; font-size:clamp(14px,2.3dvh,50px); line-height:1.35 }
+
+  body.tv .modal {
+    width:min(70vw,82dvh);
+    max-height:calc(100dvh - 2 * var(--tv-edge-y));
+    padding:2.9dvh;
+  }
+  body.tv .modal h2 { font-size:clamp(25px,4.2dvh,92px) }
+  body.tv .modal li,
+  body.tv .modal p,
+  body.tv .modal summary { font-size:clamp(16px,2.55dvh,56px) }
+}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <div class="logo" aria-label="Лента 2026">ЛЕНТА<span>2026</span></div>
+  <div class="actions" id="tools"></div>
+</header>
+<main class="wrap" id="app"></main>
+<dialog class="modal" id="dialog" aria-labelledby="dialog-title"></dialog>
+<noscript>Чтобы таймер и вопросы работали, разрешите JavaScript в браузере</noscript>
+<script id="question-bank" type="application/json">{"rounds":[{"title":"Год в сети","questions":[{"prompt":"В ноябрьских мемах этого актёра назначали на все роли сразу, вплоть до Джеймса Бонда. Он уже успел сыграть вампира и супергероя в маске. Кто это?","options":["Дэниел Рэдклифф","Кристиан Бейл","Роберт Паттинсон","Эндрю Гарфилд"],"answer":"Роберт Паттинсон","note":"Поводом для волны шуточных постеров стали разговоры о роли Бонда. Вампир — Эдвард, супергерой — Бэтмен","sources":[{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"}]},{"prompt":"В вирусном кадре овчарка слушает собеседника, который лежит в маленьком бассейне, положив лапы на бортик. Кто занял бассейн?","options":["Тигр","Медведь","Капибара","Лев"],"answer":"Тигр","note":"Старая фотография снова разошлась в 2026-м. Пользователи озвучивали воображаемый разговор и меняли зверей местами","sources":[{"title":"Brand Analytics · мемы третьего квартала 2026","url":"https://brandanalytics.ru/blog/top-memes-q3-2026"},{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"}]},{"prompt":"Героиня интернет-мема живёт в новостройке, заказывает покупки на маркетплейсе и готовит ужин в приборе, которому соцсети приписали собственный гимн. В каком приборе?","options":["В вафельнице","В электрогриле","В мультиварке","В аэрогриле"],"answer":"В аэрогриле","note":"Аэрогриль стал символом мемного образа, который обсуждали в соцсетях осенью","sources":[{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"},{"title":"Афиша Daily · обзор мемов 2026 года","url":"https://daily.afisha.ru/infoporn/39180-ochen-neobychnyy-god-zayka-vspominaem-memy-2026-go-ot-neyrofruktov-do-gimna-aerogrilya/"}]},{"prompt":"Герой вирусного ролика пританцовывает в остроносых сапогах и превращает сено в золото. Как зовут этого персонажа из сказки братьев Гримм?","options":["Гамельнский крысолов","Румпельштильцхен","Храбрый портняжка","Рапунцель"],"answer":"Румпельштильцхен","note":"Снаружи это похоже на кадр из фэнтези, но персонажа в ролике создали авторы с помощью нейросети","sources":[{"title":"Афиша Daily · обзор мемов 2026 года","url":"https://daily.afisha.ru/infoporn/39180-ochen-neobychnyy-god-zayka-vspominaem-memy-2026-go-ot-neyrofruktov-do-gimna-aerogrilya/"}]},{"prompt":"В какой вымышленной вселенной коротких роликов секретная организация изучает споровое заражение, а происходящее стилизовано под советские архивы?","options":["«Зазеркалье»","«Закулисье»","«К.О.Н.Т.У.Р.»","«Резервация»"],"answer":"«К.О.Н.Т.У.Р.»","note":"Это аналоговый хоррор: история подана как записи и документы из советского и постсоветского сеттинга","sources":[{"title":"Brand Analytics · мемы и тренды второго квартала 2026","url":"https://brandanalytics.ru/blog/memy-i-trendy-runeta-2-kvartal-2026"}]}]},{"title":"Музыка","questions":[{"prompt":"Какую рок-группу с Юрием Шевчуком во главе «Фонтанка» включила в обзор релизов декабря 2026 года? Поклонники ждали новую пластинку пять лет","options":["«Алиса»","«Сплин»","«Аквариум»","ДДТ"],"answer":"ДДТ","note":"Новый альбом ДДТ объединил уже известные слушателям песни и материал, написанный для пластинки","sources":[{"title":"Фонтанка · музыкальные релизы декабря, 31 декабря 2026","url":"https://www.fontanka.ru/2026/12/31/76872290/"}]},{"prompt":"VK Музыка назвала одного артиста «Прорывом года», а его трек с madk1d «Династия» получила награду за виральность. Кто этот артист?","options":["VILLIAN","Toxi$","Jakone","Settlers"],"answer":"VILLIAN","note":"В 2026-м VILLIAN получил две награды VK Музыки: за прорыв и за песню, завирусившуюся вместе с madk1d","sources":[{"title":"VK Музыка · годовые итоги","url":"https://runet.news/press_release/92069"}]},{"prompt":"Трек ICEGERGERT и Zivert выиграл «Фит года» у VK Музыки. Название означает финансовое учреждение. Если добавить одну букву в конце, получится название стеклянной ёмкости. Как называется трек?","answer":"«Банк»","note":"Банк — финансовое учреждение. Банка — ёмкость. Засчитывайте название трека с любым регистром букв","sources":[{"title":"VK Музыка · годовые итоги","url":"https://runet.news/press_release/92069"}]},{"prompt":"В каком городе осенью планировали два концерта Канье Уэста на «Газпром Арене»? Подсказка: городской стадион «Зенита» стоит на Крестовском острове","options":["Москва","Казань","Санкт-Петербург","Сочи"],"answer":"Санкт-Петербург","note":"Оба концерта планировали провести на одном стадионе 10 и 11 октября. В эти даты они не состоялись","sources":[{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"}]},{"prompt":"VK Музыка назвала группой года дуэт. Первая часть его имени совпадает с фамилией наставника из «Карате-пацана», а вторая — с термином для заключительной стадии шахматной партии. Назовите дуэт","answer":"Miyagi & Эндшпиль","note":"Подойдут «Мияги и Эндшпиль» и написание латиницей. В годовых итогах стриминг также отметил релиз дуэта ANABIOS","sources":[{"title":"VK Музыка · годовые итоги","url":"https://runet.news/press_release/92069"}]}]},{"title":"Кино и сериалы","questions":[{"prompt":"В сериале «Холод» героиня попадает в тюрьму из-за чужих действий, а затем добивается возмездия. Какой роман Александра Дюма перенесли в современные российские реалии?","options":["«Королева Марго»","«Три мушкетёра»","«Граф Монте-Кристо»","«Двадцать лет спустя»"],"answer":"«Граф Монте-Кристо»","note":"Экранизация меняет эпоху и пол главного персонажа, сохраняя мотив несправедливого заключения и мести","sources":[{"title":"РБК Life · итоги российского сериального года, 25 декабря 2026","url":"https://www.rbc.ru/life/news/6b1f7886fffd07a5541156ec"}]},{"prompt":"В сериале по книге Александра Мирера «Главный полдень» действие перенесли в 1988 год. Название сериала совпадает с названием устройства, которое обнаруживает объекты по отражённым радиоволнам. Что это?","answer":"«Радар»","note":"В окрестностях вымышленного Радиогорска расположен радар раннего предупреждения. Он дал имя сериалу","sources":[{"title":"РБК Life · итоги российского сериального года, 25 декабря 2026","url":"https://www.rbc.ru/life/news/6b1f7886fffd07a5541156ec"}]},{"prompt":"Конфликт в Арканаре, землянин-наблюдатель и вопрос о том, имеет ли он право вмешиваться в чужую историю. Кто написал книгу, экранизацию которой обсуждали в 2026-м?","options":["Братья Стругацкие","Кир Булычёв","Иван Ефремов","Сергей Лукьяненко"],"answer":"Братья Стругацкие","note":"Сериал «Трудно быть богом» основан на одноимённой повести Аркадия и Бориса Стругацких","sources":[{"title":"РБК Life · итоги российского сериального года, 25 декабря 2026","url":"https://www.rbc.ru/life/news/6b1f7886fffd07a5541156ec"}]},{"prompt":"В байопике «Майкл» главного героя сыграл Джаафар Джексон. Какое родство связывает исполнителя с певцом?","options":["Он сын Майкла","Он племянник Майкла","Он двоюродный брат Майкла","Он внук Майкла"],"answer":"Он племянник Майкла","note":"Джаафар — сын Джермейна Джексона, старшего брата Майкла","sources":[{"title":"Lionsgate · байопик «Майкл»","url":"https://www.lionsgate.com/movies/michael"},{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"}]},{"prompt":"Первое место по аудитории в годовом топе Кинопоиска занял сериал. Какой семейный мультсериал расположился сразу за ним? Подсказка: у его главных героев имена с кондитерским оттенком","options":["«Смешарики»","«Простоквашино»","«Маша и Медведь»","«Три кота»"],"answer":"«Три кота»","note":"В тройку годового топа вошли «Мажор», «Три кота» и «Три богатыря и свет клином»","sources":[{"title":"Rozetked · годовые итоги Кинопоиска","url":"https://rozetked.me/news/49927-kinopoisk-podvel-itogi-2026-goda-top-20-samyh-populyarnyh-fil-mov-i-serialov"}]}]},{"title":"Логика и ассоциации","questions":[{"prompt":"Два канала опубликовали пост в 20:10. Первый публикует каждые 18 минут, второй — каждые 24 минуты. В какое время впервые после 20:10 посты выйдут одновременно?","options":["20:52","21:10","21:22","21:34"],"answer":"21:22","note":"Первое общее кратное 18 и 24 — 72. Через 72 минуты после 20:10 будет 21:22","sources":[]},{"prompt":"В трёх коробках лежат белые шары, синие шары и смесь обоих цветов. Подписи «белые», «синие», «смесь» все неверны. Из какой коробки нужно достать один шар, чтобы восстановить все подписи?","answer":"Из коробки «смесь»","note":"Эта коробка одноцветная, поэтому один шар выдаст её цвет. Две оставшиеся коробки распределяются по условию неверных подписей","sources":[]},{"prompt":"Квиз проверили повторно. Из 32 очков, набранных двумя командами вместе, 2 очка перенесли от «Беты» к «Альфе». Счёт сравнялся. Сколько очков было у «Беты» до проверки?","answer":"18","note":"После проверки по 16 у каждой команды. До вычета двух очков у «Беты» было 18","sources":[]},{"prompt":"Одно слово можно поставить в три выражения: морская ___, Вифлеемская ___ и ___ эстрады. Везде нужно одно и то же существительное. Какое?","answer":"Звезда","note":"Морская звезда — животное, Вифлеемская звезда — библейский образ, звезда эстрады — известный артист","sources":[]},{"prompt":"В пакете три синих и два красных украшения. Вы достаёте два наугад без возврата. Какова вероятность, что они окажутся одного цвета?","options":["1/5","2/5","1/2","3/5"],"answer":"2/5","note":"Из 10 пар четыре одноцветные: три синие пары и одна красная. Получается 4/10, или 2/5","sources":[]}]},{"title":"Зимние традиции","questions":[{"prompt":"В полночь жители этой страны могут съесть по виноградине на каждый удар часов. Телетрансляцию часто ведут с площади Пуэрта-дель-Соль. Какая это страна?","options":["Италия","Португалия","Испания","Греция"],"answer":"Испания","note":"Обычай 12 виноградин соблюдают по всей Испании. Пуэрта-дель-Соль находится в Мадриде","sources":[{"title":"Испанское управление по туризму · празднование Нового года","url":"https://www.spain.info/en/discover-spain/new-years-eve-spain/"}]},{"prompt":"Письма российскому Деду Морозу отправляют в город на реке Сухоне в Вологодской области. Как называется этот город?","options":["Великий Новгород","Великий Устюг","Белозерск","Кострома"],"answer":"Великий Устюг","note":"Туристический проект «Великий Устюг — родина Деда Мороза» связал почту и резиденцию с этим городом","sources":[{"title":"Великий Устюг · местоположение и туристический проект","url":"https://ru.wikipedia.org/wiki/Великий_Устюг"}]},{"prompt":"Старый Новый год наступает 1 января по юлианскому календарю. Если прибавить современную разницу в 13 дней, какое число получится в нашем календаре?","answer":"14 января","note":"Отмечают в ночь с 13 на 14 января. Само 1 января по старому стилю соответствует 14 января по новому","sources":[{"title":"Старый Новый год · история и календарь","url":"https://ru.wikipedia.org/wiki/Старый_Новый_год"}]},{"prompt":"В Японии в новогоднюю ночь совершают дзёя-но канэ: 108 звуков символически помогают оставить человеческие страсти в уходящем году. Что издаёт эти звуки?","options":["Барабаны","Хлопушки","Храмовые колокола","Часы на вокзалах"],"answer":"Храмовые колокола","note":"Ритуал связан с буддийскими храмами. Колокол традиционно ударяет 108 раз","sources":[{"title":"Japan National Tourism Organization · Новый год в Японии","url":"https://www.japan.travel/en/guide/new-year/"}]},{"prompt":"В каком из этих городов на декабрьское солнцестояние 2026 года Солнце вообще не поднялось над горизонтом? Подумайте, какой расположен за Полярным кругом","options":["Архангельск","Мурманск","Петрозаводск","Санкт-Петербург"],"answer":"Мурманск","note":"В Мурманске зимой наступает полярная ночь. Остальные три города расположены южнее Полярного круга","sources":[{"title":"Time and Date · световой день в Мурманске в декабре 2026","url":"https://www.timeanddate.com/sun/russia/murmansk?month=12&year=2026"}]}]},{"title":"Новогодняя поп-культура","questions":[{"prompt":"В «Карнавальной ночи» Огурцов пытается превратить новогоднее веселье в серьёзное мероприятие. Кто сыграл этого героя?","options":["Игорь Ильинский","Юрий Никулин","Анатолий Папанов","Георгий Вицин"],"answer":"Игорь Ильинский","note":"Начальника Огурцова сыграл Игорь Ильинский, а Леночку Крылову — Людмила Гурченко","sources":[{"title":"«Карнавальная ночь» · актёрский состав","url":"https://ru.wikipedia.org/wiki/Карнавальная_ночь"}]},{"prompt":"Куда летела семья Маккаллистеров, когда в первом фильме «Один дома» Кевина забыли в окрестностях Чикаго?","options":["В Лондон","В Париж","В Рим","В Нью-Йорк"],"answer":"В Париж","note":"В первом фильме семья улетает в Париж. Нью-Йорк появляется во второй части","sources":[{"title":"«Один дома» · сюжет первого фильма","url":"https://en.wikipedia.org/wiki/Home_Alone"}]},{"prompt":"В «Танце феи Драже» Чайковского нужен звук, похожий на маленькие колокольчики. Какой клавишный инструмент придал музыке это звучание?","options":["Клавесин","Пианино","Челеста","Аккордеон"],"answer":"Челеста","note":"У челесты нажатие клавиши приводит в движение молоточек, который ударяет по металлической пластинке","sources":[{"title":"Britannica · «Щелкунчик» Чайковского","url":"https://www.britannica.com/topic/The-Nutcracker"}]},{"prompt":"В «Иронии судьбы» Надю сыграла Барбара Брыльска. Какая певица исполнила песни, звучащие от лица этой героини?","options":["Анна Герман","София Ротару","Лариса Долина","Алла Пугачёва"],"answer":"Алла Пугачёва","note":"У Нади было три исполнительницы: Барбара Брыльска сыграла роль, Валентина Талызина озвучила реплики, Алла Пугачёва спела","sources":[{"title":"«Ирония судьбы» · исполнители и песни","url":"https://ru.wikipedia.org/wiki/Ирония_судьбы,_или_С_лёгким_паром!"}]},{"prompt":"Праздничный сингл Last Christmas записал дуэт Джорджа Майкла и Эндрю Риджли. Как назывался этот дуэт?","options":["Wham!","Pet Shop Boys","Eurythmics","Modern Talking"],"answer":"Wham!","note":"Сингл вышел в 1984 году. Засчитывайте «Wham» без восклицательного знака и «Уэм»","sources":[{"title":"Wham! · состав и рождественский сингл","url":"https://en.wikipedia.org/wiki/Last_Christmas"}]}]},{"title":"Хронология года","questions":[{"prompt":"Расставьте три события 2026 года от раннего к позднему. 1 — старт чемпионата мира по футболу, 2 — зимние Игры в Италии, 3 — The Game Awards","options":["1 → 2 → 3","2 → 3 → 1","3 → 2 → 1","2 → 1 → 3"],"answer":"2 → 1 → 3","note":"Олимпиада прошла в феврале, ЧМ стартовал в июне, а игровую премию вручили в декабре","sources":[{"title":"МОК · зимние Игры 2026","url":"https://www.olympics.com/en/olympic-games/milano-cortina-2026"},{"title":"FIFA · чемпионат мира 2026 года","url":"https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026"},{"title":"The Game Awards · игра года","url":"https://thegameawards.com/winners/game-of-the-year"}]},{"prompt":"Какой всплеск в Рунете Metro относит к самому началу 2026 года?","options":["Фанаты сравнивают Колобка с Человеком-пауком","Пользователи массово выкладывают фото в стиле 2016-го","Пользователи шутят про возврат билетов на октябрьские концерты","В ленте расходятся мемы по новым «Голодным играм»"],"answer":"Пользователи массово выкладывают фото в стиле 2016-го","note":"Ностальгическая волна пришлась на январь. Остальные три сюжета в обзоре относятся ко второй половине года","sources":[{"title":"Metro · годовой обзор Рунета, 26 декабря 2026","url":"https://www.metronews.ru/novosti/russia/reviews/chem-zapomnilsya-internet-v-2026-godu-2194889/"},{"title":"Brand Analytics · мемы и тренды первого квартала 2026","url":"https://brandanalytics.ru/blog/15-top-of-memes-russian-2026"}]},{"prompt":"Что произошло раньше трёх других информационных поводов в 2026-м?","options":["Публикация итогов VK Музыки","Декабрьская церемония The Game Awards","Финал The International по Dota 2","Публикация годового топа мемов «Медиалогии»"],"answer":"Финал The International по Dota 2","note":"Турнир закончился в августе. Итоги VK Музыки вышли в конце ноября, две другие публикации относятся к декабрю","sources":[{"title":"Кибер · итоги The International 2026","url":"https://cyber.sports.ru/dota2/1117344240-spirit-vyigrala-ti15.html"},{"title":"VK Музыка · годовые итоги","url":"https://runet.news/press_release/92069"},{"title":"The Game Awards · игра года","url":"https://thegameawards.com/winners/game-of-the-year"},{"title":"Чемпионат · годовая статистика «Медиалогии»","url":"https://news.rambler.ru/tech/57594744-siks-seven-cheremsha-i-burmalda-nazvany-glavnye-memy-2026-goda-v-runete/"}]},{"prompt":"Оба видео стали мемами в 2026-м. Какое сняли раньше: разговор, где школьник представился Данилом Колбасенко, или ролик, где мальчик слышит в телефоне мяуканье и спрашивает: «Муся, это ты?»","answer":"Видео с Данилом Колбасенко","note":"Фрагмент стрима с Колбасенко записали в 2024-м, а видео, из которого вырос мем про Мусю, вышло в 2025-м. Подойдёт «Колбасенко»","sources":[{"title":"Афиша Daily · обзор мемов 2026 года","url":"https://daily.afisha.ru/infoporn/39180-ochen-neobychnyy-god-zayka-vspominaem-memy-2026-go-ot-neyrofruktov-do-gimna-aerogrilya/"}]},{"prompt":"1 января 2026 года пришлось на четверг. В году 365 дней. Какой день недели выпадает на 31 декабря того же года?","options":["Среда","Четверг","Пятница","Суббота"],"answer":"Четверг","note":"Между 1 января и 31 декабря ровно 364 дня. Это 52 полных недели, поэтому день недели совпадает","sources":[{"title":"Time and Date · календарь на 2026 год","url":"https://www.timeanddate.com/calendar/?year=2026"}]}]},{"title":"Финальный микс","questions":[{"prompt":"Назовите автора, чьи книги стали основой двух космических фильмов. В одном герой выращивает картошку на другой планете, в другом учитель отправляется выяснять, почему тускнеют звёзды","options":["Артур Кларк","Энди Вейер","Тед Чан","Роберт Хайнлайн"],"answer":"Энди Вейер","note":"По книгам Энди Вейера сняли «Марсианина» и «Проект „Конец света“»","sources":[{"title":"Энди Вейер · Project Hail Mary","url":"https://en.wikipedia.org/wiki/Project_Hail_Mary"},{"title":"Лайфхакер · поисковые итоги Яндекса","url":"https://lifehacker.ru/yandeks-podvel-itogi-2026-goda/"}]},{"prompt":"В годовом рейтинге у «Медиалогии» на третьем месте было слово из стримерской среды и подросткового сленга. Ритмически оно похоже на «бурлящую балладу». Какое это слово?","options":["«Прайм-эра»","«Шнейне»","«Бурмалда»","«Плаксик»"],"answer":"«Бурмалда»","note":"Аналитики насчитали около миллиона упоминаний этого слова в исследованном массиве за год","sources":[{"title":"Чемпионат · годовая статистика «Медиалогии»","url":"https://news.rambler.ru/tech/57594744-siks-seven-cheremsha-i-burmalda-nazvany-glavnye-memy-2026-goda-v-runete/"},{"title":"Brand Analytics · мемы и тренды второго квартала 2026","url":"https://brandanalytics.ru/blog/memy-i-trendy-runeta-2-kvartal-2026"}]},{"prompt":"В декабрьском обзоре сериалов РБК описал историю, где жизнь театральной труппы, репетиции и события пьесы прорастают друг в друга. Какой дом общественных насекомых дал сериалу название?","answer":"Улей","note":"Сериал Алексея Осипьяна «Улей» соединяет театральное закулисье, детектив и мифологию","sources":[{"title":"РБК Life · итоги российского сериального года, 25 декабря 2026","url":"https://www.rbc.ru/life/news/6b1f7886fffd07a5541156ec"}]},{"prompt":"Китайский Новый год в 2026-м наступил 17 февраля. Какое животное тогда сменило Змею в китайском календаре?","options":["Лошадь","Тигр","Коза","Дракон"],"answer":"Лошадь","note":"Китайский календарный цикл проводит Лошадь сразу после Змеи. В 2026-м начался год Огненной Лошади","sources":[{"title":"Time and Date · китайский Новый год","url":"https://www.timeanddate.com/holidays/china/spring-festival?year=2026"}]},{"prompt":"Название какого самодельного журнала о музыке, фантастике или другой субкультуре возникло из английских слов fan и magazine?","answer":"Фэнзин","note":"Fan + magazine дают fanzine. Подходят «фэнзин», «фанзин» и fanzine","sources":[{"title":"Merriam-Webster · значение и этимология слова fanzine","url":"https://www.merriam-webster.com/dictionary/fanzine"}]}]}],"tie":{"prompt":"Тай-брейк. Сколько сантиметров составляет полная длина стандартной баскетбольной площадки FIBA? Запишите одно число. Побеждает ближайший ответ","answer":"2800","note":"Стандарт FIBA задаёт длину площадки 28 метров. Умножаем на 100 и получаем 2800 сантиметров","sources":[{"title":"FIBA · размеры баскетбольной площадки","url":"https://www.fiba.basketball/en/landing/official-basketball-rules"}]}}</script>
+<script>
+'use strict';
+
+const game = JSON.parse(document.getElementById('question-bank').textContent);
+const rounds = game.rounds;
+const voiceCues = {};
+const letters = ['А', 'Б', 'В', 'Г'];
+const palette = ['#e3f68b', '#ffd680', '#fbb0d9', '#b4d2ff', '#a7ecda', '#ffbe9d', '#d3bfff', '#e3f68b'];
+const saveKey = 'lenta26-autoplay-2026-v1';
+const sheet = './answer-sheets.pdf';
+const app = document.getElementById('app');
+const toolstrip = document.getElementById('tools');
+const modal = document.getElementById('dialog');
+const stages = [];
+
+rounds.forEach((round, index) => {
+  const shared = { round: index };
+  stages.push({ ...shared, kind: 'intro', seconds: 25 });
+  round.questions.forEach((question, item) =>
+    stages.push({ ...shared, kind: 'question', seconds: 80, question, item })
+  );
+  stages.push({ ...shared, kind: 'swap', seconds: 30 });
+  round.questions.forEach((question, item) =>
+    stages.push({ ...shared, kind: 'answer', seconds: 17, question, item })
+  );
+  stages.push({ ...shared, kind: 'count', seconds: 50 });
+  if (index === 3) stages.push({ ...shared, kind: 'break', seconds: 420 });
+});
+
+const finishIndex = stages.length;
+stages.push({ round: rounds.length - 1, kind: 'finish' });
+const tieIndex = stages.length;
+stages.push(
+  { round: rounds.length - 1, kind: 'tie-question', seconds: 60, question: game.tie },
+  { round: rounds.length - 1, kind: 'tie-lock', seconds: 15 },
+  { round: rounds.length - 1, kind: 'tie-answer', question: game.tie }
+);
+const totalSeconds = stages.slice(0, finishIndex).reduce((total, stage) => total + stage.seconds, 0);
+const minutes = Math.round(totalSeconds / 60);
+const elapsedBefore = stages.map((_, index) =>
+  stages.slice(0, index).reduce((sum, stage) => sum + (stage.seconds ?? 0), 0)
+);
+
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])
+);
+const clockText = seconds => [Math.floor(seconds / 60), seconds % 60]
+  .map(part => String(part).padStart(2, '0')).join(':');
+const control = (action, label, css = '') =>
+  `<button type="button" class="control ${css}" data-action="${action}">${label}</button>`;
+const sheetLink = css => `<a class="control ${css}" href="${sheet}" target="_blank" rel="noopener">Бланки PDF ↗</a>`;
+let position = null;
+let deadline = null;
+let paused = null;
+let tiePlayed = false;
+let soundEnabled = true;
+let audioContext;
+let voiceNode;
+let utterance;
+let voiceTicket = 0;
+let activeCue;
+let resumeCue;
+let breakReminder = false;
+let tvMode = new URLSearchParams(location.search).get('tv') === '1';
+const voiceBuffers = new Map();
+document.body.classList.toggle('tv', tvMode);
+let wakeLock;
+let lastSecond;
+let memory;
+
+function readSave() {
+  try {
+    const record = JSON.parse(localStorage.getItem(saveKey));
+    if (record && Number.isInteger(record.position) && stages[record.position] &&
+      Number.isFinite(record.seconds) && record.seconds >= 0) return record;
+  } catch {}
+  return null;
+}
+memory = readSave();
+if (memory) soundEnabled = memory.sound !== false;
+
+function activeStage() {
+  return position === null ? null : stages[position];
+}
+function left() {
+  const stage = activeStage();
+  if (!stage?.seconds) return 0;
+  return paused ?? Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+}
+function save() {
+  if (position === null) return;
+  memory = { position, seconds: left(), tiePlayed, sound: soundEnabled };
+  try { localStorage.setItem(saveKey, JSON.stringify(memory)); } catch {}
+}
+async function stayAwake() {
+  if (!navigator.wakeLock || wakeLock || document.hidden || deadline === null) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (deadline === null || document.hidden || wakeLock) {
+      await lock.release();
+      return;
+    }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = undefined; });
+  } catch {}
+}
+function allowSleep() {
+  const oldLock = wakeLock;
+  wakeLock = undefined;
+  oldLock?.release().catch(() => {});
+}
+function enableAudio() {
+  if (!soundEnabled) return Promise.resolve();
+  try {
+    audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+    return audioContext.resume().catch(() => {});
+  } catch {
+    return Promise.resolve();
+  }
+}
+function cueFor(stage) {
+  if (!stage) return null;
+  const prefix = `round-${stage.round + 1}`;
+  switch (stage.kind) {
+    case 'intro': case 'swap': case 'count': return `${prefix}-${stage.kind}`;
+    case 'answer': case 'question': return `${prefix}-${stage.kind}-${stage.item + 1}`;
+    case 'break': case 'finish': case 'tie-question': case 'tie-lock': case 'tie-answer': return stage.kind;
+    default: return null;
+  }
+}
+function spriteFor(key) {
+  return key.match(/^round-\d+/)?.[0] || 'common';
+}
+function prefetch(name) {
+  if (!audioContext) return Promise.resolve(null);
+  if (!voiceBuffers.has(name)) {
+    voiceBuffers.set(name, fetch(`./audio/${name}.mp3?v=1`)
+      .then(response => {
+        if (!response.ok) throw new Error('Missing audio');
+        return response.arrayBuffer();
+      })
+      .then(bytes => audioContext.decodeAudioData(bytes))
+      .catch(error => {
+        voiceBuffers.delete(name);
+        throw error;
+      }));
+  }
+  return voiceBuffers.get(name);
+}
+function voiceStatus(message) {
+  const status = document.getElementById('voice-status');
+  if (status) status.textContent = message;
+}
+function stopVoice() {
+  voiceTicket += 1;
+  activeCue = null;
+  if (utterance) {
+    utterance = null;
+    window.speechSynthesis?.cancel();
+  }
+  if (voiceNode) {
+    voiceNode.onended = null;
+    voiceNode.stop();
+    voiceNode.disconnect();
+    voiceNode = null;
+  }
+  voiceStatus('');
+}
+function linesFor(key, stage) {
+  const number = stage?.round + 1;
+  const questionNumber = stage?.item + 1;
+  const q = stage?.question;
+  switch (key) {
+    case 'sound-check': return ['Проверка звука. Если вы слышите меня из телевизора, можно начинать игру'];
+    case 'break': return ['Перерыв на семь минут. Проверьте, что баллы за первые четыре раунда записаны'];
+    case 'break-end': return ['Пора возвращаться. Следующий раунд начнётся через несколько секунд'];
+    case 'finish': return ['Игра закончилась. Сравните итоговый счёт. При равенстве на первом месте сыграйте тай-брейк'];
+    case 'tie-question': return ['Тай-брейк.', q.prompt, 'Запишите число. Выиграет ближайший ответ'];
+    case 'tie-lock': return ['Зафиксируйте число. Покажите записи одновременно'];
+    case 'tie-answer': return ['Правильный ответ.', q.answer, q.note];
+  }
+  switch (stage?.kind) {
+    case 'intro': return [
+      `Раунд ${number}. ${rounds[stage.round].title}.`,
+      number === 8 ? 'Пять вопросов по два балла' : 'Пять вопросов по одному баллу'
+    ];
+    case 'question': return [`Вопрос ${questionNumber}.`, q.prompt,
+      ...(q.options ?? []).map((option, index) => `Вариант ${letters[index]}. ${option}.`)];
+    case 'swap': return ['Время вышло. Обменяйтесь бланками с соседней командой. Сейчас разберём ответы'];
+    case 'answer': return [
+      `Ответ ${questionNumber}. ${q.options ? `Вариант ${letters[q.options.indexOf(q.answer)]}. ` : ''}${q.answer}.`,
+      q.note
+    ];
+    case 'count': return number === 8 ? ['Подведите итог. За каждый верный ответ в финале два балла. Сложите баллы за все раунды']
+      : ['Подсчитайте баллы. За верный ответ один балл. Запишите сумму и верните бланк команде'];
+    default: return [];
+  }
+}
+function synthVoice(key, stage, ticket, repeat) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    stopVoice();
+    voiceStatus('Озвучка недоступна в этом браузере');
+    return;
+  }
+  const synth = window.speechSynthesis;
+  const phrases = linesFor(key, stage);
+  const ruVoices = synth.getVoices().filter(voice => /^ru(?:[-_]|$)/i.test(voice.lang));
+  const selected = ruVoices.find(voice => voice.localService) || ruVoices[0];
+  if (!phrases.length) return;
+  if (repeat && stage?.seconds) {
+    const estimated = phrases.join(' ').length / 12 + 2;
+    if (left() < estimated) {
+      deadline = Date.now() + estimated * 1000;
+      save();
+    }
+  }
+  const playLine = index => {
+    if (ticket !== voiceTicket) return;
+    if (index >= phrases.length) {
+      activeCue = null;
+      utterance = null;
+      voiceStatus('');
+      return;
+    }
+    const speech = new window.SpeechSynthesisUtterance(phrases[index]);
+    speech.lang = 'ru-RU';
+    if (selected) speech.voice = selected;
+    speech.rate = 1.03;
+    speech.onstart = () => { if (ticket === voiceTicket) voiceStatus('Ведущий говорит'); };
+    speech.onend = () => playLine(index + 1);
+    speech.onerror = () => {
+      if (ticket !== voiceTicket) return;
+      stopVoice();
+      voiceStatus('Проверьте русский голос и вывод звука');
+    };
+    utterance = speech;
+    synth.speak(speech);
+  };
+  playLine(0);
+}
+async function sayCue(key, { repeat = false, preview = false } = {}) {
+  if (!key || !soundEnabled) return;
+  stopVoice();
+  const ticket = voiceTicket;
+  const stage = activeStage();
+  if (!preview && paused !== null || preview && stage) return;
+  activeCue = key;
+  if (!voiceCues[key] || !audioContext) {
+    synthVoice(key, stage, ticket, repeat);
+    return;
+  }
+  voiceStatus('Загружаю голос…');
+  try {
+    const buffer = await prefetch(spriteFor(key));
+    if (ticket !== voiceTicket || !soundEnabled || preview && activeStage() ||
+      !preview && (paused !== null || activeStage() !== stage)) return;
+    if (audioContext.state !== 'running') throw new Error('Audio needs a gesture');
+    const [offset, duration] = voiceCues[key];
+    if (!preview && stage?.seconds && duration + 0.5 >= left()) {
+      if (!repeat) {
+        stopVoice();
+        voiceStatus('Реплика доступна по кнопке «Повторить»');
+        return;
+      }
+      deadline = Date.now() + (duration + 2) * 1000;
+      save();
+    }
+    const node = audioContext.createBufferSource();
+    node.buffer = buffer;
+    node.connect(audioContext.destination);
+    node.onended = () => {
+      node.disconnect();
+      if (voiceNode === node) {
+        voiceNode = null;
+        activeCue = null;
+        voiceStatus('');
+      }
+    };
+    const playable = Math.min(duration, buffer.duration - offset);
+    if (playable <= 0) throw new Error('Invalid voice cue');
+    node.start(0, offset, playable);
+    voiceNode = node;
+    voiceStatus('Ведущий говорит');
+  } catch {
+    if (ticket !== voiceTicket) return;
+    synthVoice(key, stage, ticket, repeat);
+  }
+}
+function preloadRound(stage) {
+  if (!soundEnabled || !voiceCues['sound-check']) return;
+  if (stage?.kind === 'intro') {
+    const nextRound = stage.round + 2;
+    if (nextRound <= rounds.length) void prefetch(`round-${nextRound}`).catch(() => {});
+  }
+  void prefetch('common').catch(() => {});
+}
+function setTV() {
+  tvMode = !tvMode;
+  document.body.classList.toggle('tv', tvMode);
+  tools();
+  if (tvMode && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!tvMode && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+function beep(long = false) {
+  if (!soundEnabled || audioContext?.state !== 'running') return;
+  const t = audioContext.currentTime;
+  const tone = audioContext.createOscillator();
+  const volume = audioContext.createGain();
+  const duration = long ? 0.27 : 0.12;
+  tone.frequency.value = 560;
+  volume.gain.setValueAtTime(0.001, t);
+  volume.gain.exponentialRampToValueAtTime(0.15, t + 0.025);
+  volume.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  tone.connect(volume).connect(audioContext.destination);
+  tone.start(t);
+  tone.stop(t + duration);
+}
+function move(index, options = {}) {
+  stopVoice();
+  resumeCue = null;
+  position = index;
+  breakReminder = false;
+  const seconds = stages[index].seconds;
+  paused = seconds && options.paused ? options.seconds || seconds : null;
+  deadline = seconds && paused === null ? Date.now() + seconds * 1000 : null;
+  lastSecond = undefined;
+  save();
+  render();
+  if (deadline === null) allowSleep();
+  else stayAwake();
+  preloadRound(stages[index]);
+  if (!options.paused) void sayCue(cueFor(stages[index]));
+}
+function setPaused() {
+  if (!activeStage()?.seconds) return;
+  if (paused === null) {
+    resumeCue = activeCue;
+    stopVoice();
+    paused = left();
+    deadline = null;
+    allowSleep();
+  } else {
+    deadline = Date.now() + paused * 1000;
+    paused = null;
+    const replay = resumeCue;
+    resumeCue = null;
+    void enableAudio();
+    if (replay) void sayCue(replay, { repeat: true });
+    stayAwake();
+  }
+  lastSecond = undefined;
+  save();
+  paintPause();
+  tick();
+}
+function paintPause() {
+  const nowPaused = paused !== null;
+  const badge = document.getElementById('paused-label');
+  if (badge) badge.hidden = !nowPaused;
+  const pauseButton = toolstrip.querySelector('[data-action="pause"]');
+  if (pauseButton) pauseButton.textContent = nowPaused ? 'Продолжить' : 'Пауза';
+}
+function tools() {
+  const playing = activeStage()?.seconds;
+  const canReplay = activeStage() && cueFor(activeStage());
+  toolstrip.innerHTML = (playing ? control('pause', paused === null ? 'Пауза' : 'Продолжить') : '') +
+    (canReplay && soundEnabled ? control('repeat', 'Повторить') : '') +
+    (position === null && soundEnabled ? control('test-voice', 'Проверить звук') : '') +
+    (!playing && position === null ? sheetLink('subtle') : '') +
+    control('sound', soundEnabled ? 'Голос вкл' : 'Голос выкл', 'subtle') +
+    control('tv', tvMode ? 'Выйти из ТВ' : 'Режим ТВ', 'subtle') +
+    control('screen', document.fullscreenElement ? 'Из полного экрана' : 'На весь экран', 'subtle');
+}
+function landing() {
+  const inProgress = memory && memory.position !== finishIndex;
+  const continueButton = memory ? control('resume', inProgress ? 'Продолжить игру' : 'К итогам', 'primary action') : '';
+  return `<section class="welcome">
+    <div class="welcome-body">
+      <p class="eyebrow">Командный квиз с голосовым ведущим</p>
+      <h1>Лента <span>2026</span></h1>
+      <p class="lead">Год в интернете и за его пределами. Разбейтесь на команды, включите общий экран и играйте вместе</p>
+      <div class="actions">${continueButton}${control('start', inProgress ? 'Начать заново' : 'Начать игру →', memory ? 'action' : 'primary action')}${control('rules', 'Правила', 'action')}</div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="tile">✳</div><div class="tile">♪</div><div class="tile">▶</div><div class="tile">?</div>
+    </div>
+  </section>
+  <section class="tiles" aria-label="Длительность и объём игры">
+    <div><b>8</b>раундов</div><div><b>40</b>вопросов</div><div><b>≈ ${minutes} мин</b>с перерывом</div>
+  </section>
+  <ol class="steps">
+    <li>Соберите команды по 3–6 человек. Возьмите по комплекту бланков и ручку</li>
+    <li>На телевизоре включите режим ТВ и нажмите «Проверить звук» перед стартом</li>
+    <li>После каждого раунда обменяйтесь бланками на время проверки и посчитайте баллы</li>
+  </ol><p class="total sound-status" id="voice-status" role="status"></p>`;
+}
+function display(stage) {
+  const q = stage.question;
+  const round = rounds[stage.round];
+  const isChoice = q?.options?.length > 0;
+  const lead = text => `<p class="lead">${escapeHtml(text)}</p>`;
+  const milestone = (title, description, extra = '') => `<div class="slide milestone"><h2>${title}</h2>${lead(description)}${extra}</div>`;
+  switch (stage.kind) {
+    case 'intro':
+      return milestone(escapeHtml(round.title), stage.round === 7
+        ? 'Пять вопросов по 2 балла. Записывайте букву варианта или короткий ответ'
+        : 'Пять вопросов по 1 баллу. Записывайте букву варианта или короткий ответ');
+    case 'question':
+    case 'tie-question':
+      return `<div class="slide ${q.prompt.length > 135 ? 'dense' : ''}">
+        <h2>${escapeHtml(q.prompt)}</h2>
+        ${isChoice ? `<ol class="options">${q.options.map((option, i) => `<li><b>${letters[i]}</b>${escapeHtml(option)}</li>`).join('')}</ol>` :
+          `<p class="context">${stage.kind === 'tie-question' ? 'Запишите число. Выиграет ближайший ответ' : 'Запишите короткий ответ'}</p>`}
+      </div>`;
+    case 'swap':
+      return milestone('Обменяйтесь бланками', 'Допишите последний ответ, затем передайте лист соседней команде. Сейчас появятся правильные ответы');
+    case 'answer':
+    case 'tie-answer': {
+      const accepted = q.accept ? `<p class="context">Также засчитайте: ${escapeHtml(q.accept)}</p>` : '';
+      const end = stage.kind === 'tie-answer'
+        ? `<p class="context">Сравните расстояние до верного числа. Если оно одинаковое, разделите первое место</p><div class="actions">${control('results', 'К итогам', 'primary action')}</div>` : '';
+      const prefix = isChoice ? letters[q.options.indexOf(q.answer)] + ' · ' : '';
+      return `<div class="slide answer">
+        <h2>${escapeHtml(prefix + q.answer)}</h2>
+        ${lead(q.note)}
+        ${accepted}
+        ${end}
+      </div>`;
+    }
+    case 'count':
+      return milestone(stage.round === 7 ? 'Подведите итог' : 'Запишите счёт', stage.round === 7
+        ? 'За каждый верный ответ в финале — 2 балла. Верните листы командам и сложите баллы за все 8 раундов'
+        : 'За каждый верный ответ — 1 балл. За ошибку или пропуск — 0. Запишите сумму за раунд и верните листы командам');
+    case 'break':
+      return milestone('Перерыв', 'Следующий раунд начнётся автоматически. Проверьте, что баллы первых четырёх раундов записаны');
+    case 'tie-lock':
+      return milestone('Зафиксируйте число', 'Команды на первом месте покажут свои записи одновременно');
+    case 'finish':
+      return milestone('Лента закончилась', 'Сравните общий счёт. Максимум — 45 баллов. При равенстве на первом месте сыграйте тай-брейк', `
+        <div class="actions">
+          ${tiePlayed ? '' : control('tie', 'Тай-брейк', 'primary action')}
+          ${control('sources', 'Разбор и источники', 'action')}
+          ${control('home', 'На главную', 'action')}
+        </div>`);
+  }
+}
+function board(stage) {
+  const round = rounds[stage.round];
+  const roundLabel = `${stage.round + 1}/8 · ${escapeHtml(round.title)}`;
+  const labels = {
+    intro: `Раунд ${roundLabel}`,
+    question: `${roundLabel} · Вопрос <span>${stage.item + 1}/5</span>`,
+    swap: `Раунд ${stage.round + 1} · Сдача ответов`,
+    answer: `${roundLabel} · Ответ <span>${stage.item + 1}/5</span>`,
+    count: `Раунд ${stage.round + 1} · Подсчёт`,
+    break: 'Перерыв · 7 минут',
+    finish: 'Итоги игры',
+    'tie-question': 'Тай-брейк · Вопрос',
+    'tie-lock': 'Тай-брейк · Время вышло',
+    'tie-answer': 'Тай-брейк · Ответ'
+  };
+  return `<section class="board" aria-label="Экран игры">
+    <header class="stage-top"><p class="stage-label">${labels[stage.kind]}</p>
+      ${stage.seconds ? `<div class="countdown" id="countdown"><span id="paused-label" class="paused-pill" ${paused === null ? 'hidden' : ''}>ПАУЗА</span><span id="clock" role="timer"></span></div>` : ''}
+    </header>
+    ${stage.seconds ? '<div class="meter" aria-hidden="true"><div id="meter"></div></div>' : ''}
+    ${display(stage)}
+  </section>
+  <div class="tracker">
+    <ol class="track" aria-label="Раунды">
+      ${rounds.map((_, index) => `<li class="${stage.kind === 'finish' || index < stage.round ? 'done' : index === stage.round ? 'active' : ''}" ${index === stage.round && stage.kind !== 'finish' ? 'aria-current="step"' : ''}>${index + 1}</li>`).join('')}
+    </ol>
+    <p class="total sound-status" id="voice-status" role="status"></p><p class="total" id="total-clock"></p>
+  </div>`;
+}
+function render() {
+  const stage = activeStage();
+  document.documentElement.style.setProperty('--accent', stage ? palette[stage.round] : palette[0]);
+  tools();
+  app.innerHTML = stage ? board(stage) : landing();
+  tick(false);
+}
+function tick(advance = true) {
+  const stage = activeStage();
+  if (!stage?.seconds) return;
+  const second = left();
+  if (advance && paused === null && second === 0) {
+    beep(true);
+    move(position + 1);
+    return;
+  }
+  if (lastSecond === second) return;
+  const nearingEnd = (stage.kind === 'question' || stage.kind === 'tie-question') && second > 0 && second <= 3;
+  if (nearingEnd && lastSecond !== undefined && paused === null && !activeCue) beep();
+  if (stage.kind === 'break' && second <= 10 && second > 0 && paused === null && !breakReminder) {
+    breakReminder = true;
+    void sayCue('break-end');
+  }
+  lastSecond = second;
+  document.getElementById('clock').textContent = clockText(second);
+  document.getElementById('countdown').classList.toggle('ending', second <= 10);
+  document.getElementById('meter').style.transform = `scaleX(${Math.min(1, second / stage.seconds)})`;
+  if (position < finishIndex) {
+    const remaining = totalSeconds - elapsedBefore[position] - stage.seconds + second;
+    document.getElementById('total-clock').textContent = 'До итогов ' + clockText(Math.max(0, remaining));
+  }
+}
+function dialog(title, contents) {
+  modal.innerHTML = `<div class="modal-head"><h2 id="dialog-title">${title}</h2>${control('close', 'Закрыть')}</div>${contents}`;
+  if (!modal.open) modal.showModal();
+}
+function rules() {
+  dialog('Как играть', `<ol>
+    <li>Подключите компьютер к телевизору по HDMI. Выберите телевизор для вывода звука, включите «Режим ТВ» и нажмите «Проверить звук». Раздайте по комплекту бланков на команду</li>
+    <li>После старта игра сама покажет все вопросы и ответы. На вопрос — 1 минута 20 секунд. Ответы появляются только после пяти вопросов и обмена бланками</li>
+    <li>Проверяйте бланк соседней команды по ключу на экране. За верный ответ начисляйте 1 балл, в финале — 2. За ошибку или пропуск — 0</li>
+    <li>Верните листы владельцам и внесите баллы в общий счёт на бланке. После четвёртого раунда — 7 минут отдыха. При равенстве на первом месте используйте тай-брейк</li>
+    <li>Голос читает вопросы и варианты, объявляет ответы, обмен бланками и перерыв. Нажмите «Повторить», если реплику нужно услышать ещё раз</li>
+  </ol><div class="actions">${sheetLink('primary action')}</div>`);
+}
+function sources() {
+  if (activeStage()?.kind !== 'finish') return;
+  const entry = q => {
+    const links = q.sources.map(source =>
+      `<a href="${escapeHtml(source.url)}" rel="noopener noreferrer" target="_blank">${escapeHtml(source.title)} ↗</a>`
+    ).join(' ');
+    return `<div class="source-entry"><p>${escapeHtml(q.prompt)}</p>
+      <p><strong>${escapeHtml(q.answer)}</strong> · ${escapeHtml(q.note)}</p>${links ? `<p>${links}</p>` : ''}</div>`;
+  };
+  const list = rounds.map(round => `<details><summary>${escapeHtml(round.title)}</summary>${round.questions.map(entry).join('')}</details>`).join('');
+  dialog('Разбор и источники', '<p>Итоги 2026 года сверены на 31 декабря</p>' + list + (tiePlayed ? `<details><summary>Тай-брейк</summary>${entry(game.tie)}</details>` : ''));
+}
+function confirmStart() {
+  dialog('Начать заново?', '<p>Сохранённая позиция заменится. Баллы остаются на бумаге</p>' +
+    `<div class="actions">${control('begin', 'Запустить с первого раунда', 'primary action')}</div>`);
+}
+function begin() {
+  if (modal.open) modal.close();
+  tiePlayed = false;
+  enableAudio();
+  move(0);
+}
+function handle(action) {
+  switch (action) {
+    case 'rules': rules(); break;
+    case 'close': modal.close(); break;
+    case 'start':
+      if (memory && memory.position !== finishIndex) confirmStart();
+      else begin();
+      break;
+    case 'begin': begin(); break;
+    case 'resume':
+      if (memory && position === null) {
+        tiePlayed = Boolean(memory.tiePlayed);
+        void enableAudio();
+        move(memory.position, { paused: true, seconds: memory.seconds });
+        resumeCue = cueFor(activeStage());
+      }
+      break;
+    case 'pause': setPaused(); break;
+    case 'test-voice':
+      if (position === null) {
+        void enableAudio();
+        void sayCue('sound-check', { preview: true });
+        if (voiceCues['sound-check']) void prefetch('round-1').catch(() => {});
+      }
+      break;
+    case 'repeat':
+      if (activeStage() && paused === null) {
+        void enableAudio();
+        void sayCue(cueFor(activeStage()), { repeat: true });
+      }
+      break;
+    case 'tv': setTV(); break;
+    case 'sound':
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        void enableAudio();
+        if (paused === null && activeStage()) void sayCue(cueFor(activeStage()), { repeat: true });
+      } else stopVoice();
+      tools();
+      save();
+      break;
+    case 'screen':
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else document.documentElement.requestFullscreen?.().catch(() => {});
+      break;
+    case 'tie':
+      if (position === finishIndex && !tiePlayed) {
+        enableAudio();
+        move(tieIndex);
+      }
+      break;
+    case 'results':
+      if (activeStage()?.kind === 'tie-answer') {
+        tiePlayed = true;
+        move(finishIndex);
+      }
+      break;
+    case 'sources': sources(); break;
+    case 'home':
+      if (activeStage()?.kind === 'finish') {
+        position = null;
+        deadline = null;
+        paused = null;
+        render();
+      }
+      break;
+  }
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (button) handle(button.dataset.action);
+});
+document.addEventListener('keydown', event => {
+  if (!modal.open && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat &&
+    !event.target.closest?.('button,a,input') && (event.code === 'KeyR' || event.code === 'KeyF')) {
+    event.preventDefault();
+    handle(event.code === 'KeyR' ? 'repeat' : 'screen');
+    return;
+  }
+  if (event.key === ' ' && !event.repeat && !modal.open && activeStage()?.seconds &&
+    !event.target.closest?.('button,a,input')) {
+    event.preventDefault();
+    setPaused();
+  }
+});
+document.addEventListener('fullscreenchange', tools);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
+  else stayAwake();
+});
+window.addEventListener('pagehide', save);
+render();
+setInterval(tick, 200);
+setInterval(save, 5000);
+
+</script>
+</body>
+</html>
