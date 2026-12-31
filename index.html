@@ -733,7 +733,7 @@ rounds.forEach((round, index) => {
   const shared = { round: index };
   stages.push({ ...shared, kind: 'intro', seconds: 25 });
   round.questions.forEach((question, item) =>
-    stages.push({ ...shared, kind: 'question', seconds: 80, question, item })
+    stages.push({ ...shared, kind: 'question', seconds: 30, question, item })
   );
   stages.push({ ...shared, kind: 'swap', seconds: 30 });
   round.questions.forEach((question, item) =>
@@ -747,15 +747,14 @@ const finishIndex = stages.length;
 stages.push({ round: rounds.length - 1, kind: 'finish' });
 const tieIndex = stages.length;
 stages.push(
-  { round: rounds.length - 1, kind: 'tie-question', seconds: 60, question: game.tie },
+  { round: rounds.length - 1, kind: 'tie-question', seconds: 30, question: game.tie },
   { round: rounds.length - 1, kind: 'tie-lock', seconds: 15 },
   { round: rounds.length - 1, kind: 'tie-answer', question: game.tie }
 );
-const totalSeconds = stages.slice(0, finishIndex).reduce((total, stage) => total + stage.seconds, 0);
-const minutes = Math.round(totalSeconds / 60);
-const elapsedBefore = stages.map((_, index) =>
-  stages.slice(0, index).reduce((sum, stage) => sum + (stage.seconds ?? 0), 0)
-);
+const isQuestion = stage => stage?.kind === 'question' || stage?.kind === 'tie-question';
+const durationOf = (stage, narrated) => (stage.seconds ?? 0) +
+  (narrated && isQuestion(stage) ? Math.ceil(voiceCues[cueFor(stage)]?.[1] ?? 0) : 0);
+const minutes = Math.round(stages.slice(0, finishIndex).reduce((sum, stage) => sum + durationOf(stage, true), 0) / 60);
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])
@@ -767,6 +766,7 @@ const control = (action, label, css = '') =>
 const sheetLink = css => `<a class="control ${css}" href="${sheet}" target="_blank" rel="noopener">Бланки PDF ↗</a>`;
 let position = null;
 let deadline = null;
+let readingQuestion = false;
 let paused = null;
 let tiePlayed = false;
 let soundEnabled = true;
@@ -801,11 +801,12 @@ function activeStage() {
 function left() {
   const stage = activeStage();
   if (!stage?.seconds) return 0;
+  if (readingQuestion) return stage.seconds;
   return paused ?? Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 function save() {
   if (position === null) return;
-  memory = { position, seconds: left(), tiePlayed, sound: soundEnabled };
+  memory = { position, seconds: left(), reading: readingQuestion, tiePlayed, sound: soundEnabled };
   try { localStorage.setItem(saveKey, JSON.stringify(memory)); } catch {}
 }
 async function stayAwake() {
@@ -882,6 +883,15 @@ function stopVoice() {
   }
   voiceStatus('');
 }
+function finishReading() {
+  if (!readingQuestion || paused !== null) return;
+  readingQuestion = false;
+  deadline = Date.now() + activeStage().seconds * 1000;
+  lastSecond = undefined;
+  paintPause();
+  save();
+  tick(false);
+}
 function linesFor(key, stage) {
   const number = stage?.round + 1;
   const questionNumber = stage?.item + 1;
@@ -916,6 +926,7 @@ function synthVoice(key, stage, ticket, repeat) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     stopVoice();
     voiceStatus('Озвучка недоступна в этом браузере');
+    finishReading();
     return;
   }
   const synth = window.speechSynthesis;
@@ -923,7 +934,7 @@ function synthVoice(key, stage, ticket, repeat) {
   const ruVoices = synth.getVoices().filter(voice => /^ru(?:[-_]|$)/i.test(voice.lang));
   const selected = ruVoices.find(voice => voice.localService) || ruVoices[0];
   if (!phrases.length) return;
-  if (repeat && stage?.seconds) {
+  if (repeat && stage?.seconds && !isQuestion(stage)) {
     const estimated = phrases.join(' ').length / 12 + 2;
     if (left() < estimated) {
       deadline = Date.now() + estimated * 1000;
@@ -936,6 +947,7 @@ function synthVoice(key, stage, ticket, repeat) {
       activeCue = null;
       utterance = null;
       voiceStatus('');
+      finishReading();
       return;
     }
     const speech = new window.SpeechSynthesisUtterance(phrases[index]);
@@ -948,6 +960,7 @@ function synthVoice(key, stage, ticket, repeat) {
       if (ticket !== voiceTicket) return;
       stopVoice();
       voiceStatus('Проверьте русский голос и вывод звука');
+      finishReading();
     };
     utterance = speech;
     synth.speak(speech);
@@ -972,7 +985,7 @@ async function sayCue(key, { repeat = false, preview = false } = {}) {
       !preview && (paused !== null || activeStage() !== stage)) return;
     if (audioContext.state !== 'running') throw new Error('Audio needs a gesture');
     const [offset, duration] = voiceCues[key];
-    if (!preview && stage?.seconds && duration + 0.5 >= left()) {
+    if (!preview && !isQuestion(stage) && stage?.seconds && duration + 0.5 >= left()) {
       if (!repeat) {
         stopVoice();
         voiceStatus('Реплика доступна по кнопке «Повторить»');
@@ -990,12 +1003,14 @@ async function sayCue(key, { repeat = false, preview = false } = {}) {
         voiceNode = null;
         activeCue = null;
         voiceStatus('');
+        finishReading();
       }
     };
     const playable = Math.min(duration, buffer.duration - offset);
     if (playable <= 0) throw new Error('Invalid voice cue');
     node.start(0, offset, playable);
     voiceNode = node;
+    if (readingQuestion) deadline = Date.now() + (playable + 1) * 1000;
     voiceStatus('Ведущий говорит');
   } catch {
     if (ticket !== voiceTicket) return;
@@ -1036,9 +1051,12 @@ function move(index, options = {}) {
   resumeCue = null;
   position = index;
   breakReminder = false;
-  const seconds = stages[index].seconds;
-  paused = seconds && options.paused ? options.seconds || seconds : null;
-  deadline = seconds && paused === null ? Date.now() + seconds * 1000 : null;
+  const stage = stages[index];
+  const seconds = stage.seconds;
+  readingQuestion = isQuestion(stage) && soundEnabled && (!options.paused || options.reading === true);
+  const savedSeconds = options.seconds ?? seconds;
+  paused = seconds && options.paused ? (isQuestion(stage) ? Math.min(seconds, savedSeconds) : savedSeconds) : null;
+  deadline = seconds && paused === null ? Date.now() + (readingQuestion ? 40 : seconds) * 1000 : null;
   lastSecond = undefined;
   save();
   render();
@@ -1056,7 +1074,7 @@ function setPaused() {
     deadline = null;
     allowSleep();
   } else {
-    deadline = Date.now() + paused * 1000;
+    deadline = Date.now() + (readingQuestion ? 40 : paused) * 1000;
     paused = null;
     const replay = resumeCue;
     resumeCue = null;
@@ -1074,12 +1092,15 @@ function paintPause() {
   const badge = document.getElementById('paused-label');
   if (badge) badge.hidden = !nowPaused;
   const pauseButton = toolstrip.querySelector('[data-action="pause"]');
-  if (pauseButton) pauseButton.textContent = nowPaused ? 'Продолжить' : 'Пауза';
+  if (pauseButton) pauseButton.textContent = nowPaused ? 'Снять паузу' : 'Пауза';
+  const reading = document.getElementById('reading-label');
+  if (reading) reading.hidden = !readingQuestion || nowPaused;
 }
 function tools() {
   const playing = activeStage()?.seconds;
   const canReplay = activeStage() && cueFor(activeStage());
-  toolstrip.innerHTML = (playing ? control('pause', paused === null ? 'Пауза' : 'Продолжить') : '') +
+  toolstrip.innerHTML = (playing ? control('advance', 'Продолжить', 'primary') +
+    control('pause', paused === null ? 'Пауза' : 'Снять паузу') : '') +
     (canReplay && soundEnabled ? control('repeat', 'Повторить') : '') +
     (position === null && soundEnabled ? control('test-voice', 'Проверить звук') : '') +
     (!playing && position === null ? sheetLink('subtle') : '') +
@@ -1177,7 +1198,7 @@ function board(stage) {
   };
   return `<section class="board" aria-label="Экран игры">
     <header class="stage-top"><p class="stage-label">${labels[stage.kind]}</p>
-      ${stage.seconds ? `<div class="countdown" id="countdown"><span id="paused-label" class="paused-pill" ${paused === null ? 'hidden' : ''}>ПАУЗА</span><span id="clock" role="timer"></span></div>` : ''}
+      ${stage.seconds ? `<div class="countdown" id="countdown"><span id="paused-label" class="paused-pill" ${paused === null ? 'hidden' : ''}>ПАУЗА</span><span id="reading-label" class="stage-label" ${readingQuestion && paused === null ? '' : 'hidden'}>Озвучка</span><span id="clock" role="timer"></span></div>` : ''}
     </header>
     ${stage.seconds ? '<div class="meter" aria-hidden="true"><div id="meter"></div></div>' : ''}
     ${display(stage)}
@@ -1199,6 +1220,10 @@ function render() {
 function tick(advance = true) {
   const stage = activeStage();
   if (!stage?.seconds) return;
+  if (readingQuestion && paused === null && Date.now() >= deadline) {
+    stopVoice();
+    finishReading();
+  }
   const second = left();
   if (advance && paused === null && second === 0) {
     beep(true);
@@ -1206,7 +1231,7 @@ function tick(advance = true) {
     return;
   }
   if (lastSecond === second) return;
-  const nearingEnd = (stage.kind === 'question' || stage.kind === 'tie-question') && second > 0 && second <= 3;
+  const nearingEnd = isQuestion(stage) && second > 0 && second <= 3;
   if (nearingEnd && lastSecond !== undefined && paused === null && !activeCue) beep();
   if (stage.kind === 'break' && second <= 10 && second > 0 && paused === null && !breakReminder) {
     breakReminder = true;
@@ -1217,7 +1242,8 @@ function tick(advance = true) {
   document.getElementById('countdown').classList.toggle('ending', second <= 10);
   document.getElementById('meter').style.transform = `scaleX(${Math.min(1, second / stage.seconds)})`;
   if (position < finishIndex) {
-    const remaining = totalSeconds - elapsedBefore[position] - stage.seconds + second;
+    const future = stages.slice(position + 1, finishIndex).reduce((sum, item) => sum + durationOf(item, soundEnabled), 0);
+    const remaining = future + second + (readingQuestion && deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0);
     document.getElementById('total-clock').textContent = 'До итогов ' + clockText(Math.max(0, remaining));
   }
 }
@@ -1228,7 +1254,7 @@ function dialog(title, contents) {
 function rules() {
   dialog('Как играть', `<ol>
     <li>Подключите компьютер к телевизору по HDMI. Выберите телевизор для вывода звука, включите «Режим ТВ» и нажмите «Проверить звук». Раздайте по комплекту бланков на команду</li>
-    <li>После старта игра сама покажет все вопросы и ответы. На вопрос — 1 минута 20 секунд. Ответы появляются только после пяти вопросов и обмена бланками</li>
+    <li>После старта игра сама покажет все вопросы и ответы. После озвучки вопроса — 30 секунд на обсуждение. Если все готовы раньше, нажмите «Продолжить». Ответы появляются после пяти вопросов и обмена бланками</li>
     <li>Проверяйте бланк соседней команды по ключу на экране. За верный ответ начисляйте 1 балл, в финале — 2. За ошибку или пропуск — 0</li>
     <li>Верните листы владельцам и внесите баллы в общий счёт на бланке. После четвёртого раунда — 7 минут отдыха. При равенстве на первом месте используйте тай-брейк</li>
     <li>Голос читает вопросы и варианты, объявляет ответы, обмен бланками и перерыв. Нажмите «Повторить», если реплику нужно услышать ещё раз</li>
@@ -1269,11 +1295,14 @@ function handle(action) {
       if (memory && position === null) {
         tiePlayed = Boolean(memory.tiePlayed);
         void enableAudio();
-        move(memory.position, { paused: true, seconds: memory.seconds });
+        move(memory.position, { paused: true, seconds: memory.seconds, reading: memory.reading });
         resumeCue = cueFor(activeStage());
       }
       break;
     case 'pause': setPaused(); break;
+    case 'advance':
+      if (activeStage()?.seconds) move(position + 1);
+      break;
     case 'test-voice':
       if (position === null) {
         void enableAudio();
@@ -1293,7 +1322,11 @@ function handle(action) {
       if (soundEnabled) {
         void enableAudio();
         if (paused === null && activeStage()) void sayCue(cueFor(activeStage()), { repeat: true });
-      } else stopVoice();
+      } else {
+        stopVoice();
+        if (paused === null) finishReading();
+        else readingQuestion = false;
+      }
       tools();
       save();
       break;
